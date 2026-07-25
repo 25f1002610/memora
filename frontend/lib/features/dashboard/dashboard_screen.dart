@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:recall_frontend/features/projects/providers/project_provider.dart';
 import 'package:recall_frontend/core/theme/app_theme.dart';
-
+import 'package:recall_frontend/features/auth/application/auth_provider.dart';
+import 'package:recall_frontend/features/projects/screens/create_project_dialog.dart';
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({Key? key}) : super(key: key);
 
@@ -14,9 +16,28 @@ class DashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Your Workspace'),
         actions: [
-          IconButton(
+          PopupMenuButton<String>(
             icon: const Icon(Icons.settings),
-            onPressed: () {},
+            onSelected: (value) async {
+              if (value == 'logout') {
+                await ref.read(authProvider.notifier).logout();
+                if (context.mounted) {
+                  context.go('/login');
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, size: 20),
+                    SizedBox(width: 8),
+                    Text('Logout'),
+                  ],
+                ),
+              ),
+            ],
           )
         ],
       ),
@@ -31,6 +52,13 @@ class DashboardScreen extends ConsumerWidget {
               Text('Failed to load workspace.', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               Text(err.toString(), style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  GoRouter.of(context).go('/login');
+                },
+                child: const Text('Go to Login'),
+              ),
             ],
           ),
         ),
@@ -75,7 +103,10 @@ class DashboardScreen extends ConsumerWidget {
         backgroundColor: AppTheme.primaryColor,
         child: const Icon(Icons.add, color: Colors.white),
         onPressed: () {
-          // Open create project modal
+          showDialog(
+            context: context,
+            builder: (context) => const CreateProjectDialog(),
+          );
         },
       ),
     );
