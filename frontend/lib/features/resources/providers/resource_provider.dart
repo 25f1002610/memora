@@ -6,3 +6,8 @@ final resourceListProvider = FutureProvider<List<dynamic>>((ref) async {
   final response = await apiClient.dio.get('/resources/');
   return response.data as List<dynamic>;
 });
+
+final resourceDetailProvider = FutureProvider.family<dynamic, int>((ref, id) async {
+  final response = await apiClient.dio.get('/resources/$id');
+  return response.data;
+});

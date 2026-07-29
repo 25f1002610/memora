@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:recall_frontend/features/dashboard/dashboard_screen.dart';
 import 'package:recall_frontend/features/auth/screens/login_screen.dart';
+import 'package:recall_frontend/features/resources/screens/resource_detail_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -16,6 +17,13 @@ final GoRouter appRouter = GoRouter(
       path: '/login',
       builder: (BuildContext context, GoRouterState state) {
         return const LoginScreen();
+      },
+    ),
+    GoRoute(
+      path: '/resources/:id',
+      builder: (BuildContext context, GoRouterState state) {
+        final idStr = state.pathParameters['id']!;
+        return ResourceDetailScreen(resourceId: int.parse(idStr));
       },
     ),
   ],
