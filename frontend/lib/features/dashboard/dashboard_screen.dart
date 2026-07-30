@@ -121,7 +121,11 @@ class DashboardScreen extends ConsumerWidget {
                               title: Text(project['title'] ?? 'Untitled'),
                               subtitle: Text(project['status'] ?? 'active'),
                               trailing: const Icon(Icons.chevron_right),
-                              onTap: () {},
+                              onTap: () {
+                                if (project['id'] != null) {
+                                  context.push('/projects/${project['id']}');
+                                }
+                              },
                             ),
                           )),
                           const Divider(height: 32),

@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
+from app.schemas.resource import ResourceResponse
 
 class ProjectBase(BaseModel):
     title: str
@@ -18,3 +19,6 @@ class ProjectResponse(ProjectBase):
 
     class Config:
         from_attributes = True
+
+class ProjectWithResources(ProjectResponse):
+    resources: List[ResourceResponse] = []

@@ -4,6 +4,8 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:recall_frontend/core/theme/app_theme.dart';
 import 'package:recall_frontend/features/resources/providers/resource_provider.dart';
 import 'package:recall_frontend/features/resources/screens/chat_bottom_sheet.dart';
+import 'package:recall_frontend/features/projects/providers/project_provider.dart';
+import 'package:recall_frontend/core/network/api_client.dart';
 
 class ResourceDetailScreen extends ConsumerWidget {
   final int resourceId;
@@ -17,6 +19,18 @@ class ResourceDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Resource Details'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.create_new_folder_outlined),
+            tooltip: 'Add to Project',
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (context) => _AddToProjectSheet(resourceId: resourceId),
+              );
+            },
+          )
+        ],
       ),
       body: resourceAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -141,3 +155,65 @@ class ResourceDetailScreen extends ConsumerWidget {
 
 // helper for content string check
 String str(dynamic value) => value?.toString() ?? '';
+
+class _AddToProjectSheet extends ConsumerWidget {
+  final int resourceId;
+  
+  const _AddToProjectSheet({required this.resourceId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final projectsAsync = ref.watch(projectListProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Add to Project', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          Expanded(
+            child: projectsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
+              data: (projects) {
+                if (projects.isEmpty) {
+                  return const Center(child: Text('No projects found. Create one first!'));
+                }
+                return ListView.builder(
+                  itemCount: projects.length,
+                  itemBuilder: (context, index) {
+                    final project = projects[index];
+                    return ListTile(
+                      leading: const Icon(Icons.folder),
+                      title: Text(project['title']),
+                      onTap: () async {
+                        try {
+                          await apiClient.dio.post('/projects/${project['id']}/resources/$resourceId');
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Added to ${project['title']}')),
+                            );
+                            ref.invalidate(projectDetailProvider(project['id']));
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Failed to add resource to project')),
+                            );
+                          }
+                        }
+                      },
+                    );
+                  },
+                );
+              }
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
