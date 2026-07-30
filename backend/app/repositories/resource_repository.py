@@ -26,3 +26,14 @@ class ResourceRepository:
         await self.session.commit()
         await self.session.refresh(db_resource)
         return db_resource
+
+    async def semantic_search(self, embedding: list[float], user_id: int, limit: int = 5) -> List[Resource]:
+        # Perform cosine similarity search (<=>)
+        result = await self.session.execute(
+            select(Resource)
+            .where(Resource.user_id == user_id)
+            .where(Resource.embedding.isnot(None))
+            .order_by(Resource.embedding.cosine_distance(embedding))
+            .limit(limit)
+        )
+        return list(result.scalars().all())

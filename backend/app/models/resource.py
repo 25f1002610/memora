@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.dialects.postgresql import JSONB
+from pgvector.sqlalchemy import Vector
 from sqlalchemy.sql import func
 from app.core.database import Base
 
@@ -14,4 +15,5 @@ class Resource(Base):
     content = Column(String)
     summary = Column(String)
     status = Column(String, default="ready") # Defaults to ready for Phase 3
+    embedding = Column(Vector(384))
     created_at = Column(DateTime(timezone=True), server_default=func.now())

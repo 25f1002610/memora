@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:recall_frontend/core/theme/app_theme.dart';
 import 'package:recall_frontend/features/resources/providers/resource_provider.dart';
+import 'package:recall_frontend/features/resources/screens/chat_bottom_sheet.dart';
 
 class ResourceDetailScreen extends ConsumerWidget {
   final int resourceId;
@@ -120,6 +121,19 @@ class ResourceDetailScreen extends ConsumerWidget {
             ),
           );
         }
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppTheme.primaryColor,
+        onPressed: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => ChatBottomSheet(resourceId: resourceId),
+          );
+        },
+        icon: const Icon(Icons.auto_awesome, color: Colors.white),
+        label: const Text('Chat with AI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
     );
   }

@@ -1,10 +1,13 @@
 import asyncio
 import httpx
-from app.worker import celery_app
+from bs4 import BeautifulSoup
 from app.core.database import AsyncSessionLocal
 from app.models.resource import Resource
 from app.models.user import User
 from app.core.config import settings
+from sentence_transformers import SentenceTransformer
+from app.core.config import settings
+from app.worker import celery_app
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
@@ -25,10 +28,27 @@ def process_resource_task(resource_id: int):
                     print(f"Resource {resource_id} not found.")
                     return
 
-                # Build the prompt for the model
-                # If there's a URL but no content, ideally we'd scrape the URL first. 
-                # For now, we'll just summarize the title or URL itself if content is empty.
-                text_to_summarize = resource.content or resource.title or resource.source_url
+                # Scrape the URL if content is empty
+                text_to_summarize = resource.content
+                if not text_to_summarize and resource.source_url:
+                    try:
+                        print(f"Scraping content from {resource.source_url}...")
+                        async with httpx.AsyncClient() as client:
+                            page_resp = await client.get(resource.source_url, timeout=15.0, follow_redirects=True)
+                            if page_resp.status_code == 200:
+                                soup = BeautifulSoup(page_resp.text, 'html.parser')
+                                # Remove scripts and styles
+                                for script in soup(["script", "style"]):
+                                    script.extract()
+                                text_to_summarize = soup.get_text(separator=' ', strip=True)
+                                # Truncate to avoid massive token limits
+                                text_to_summarize = text_to_summarize[:15000]
+                    except Exception as e:
+                        print(f"Failed to scrape URL: {e}")
+                
+                if not text_to_summarize:
+                    text_to_summarize = resource.title or resource.source_url or "No content available."
+
                 
                 prompt = f"""You are a helpful AI assistant. 
 Please provide a short 2-3 sentence summary of the following text, and then provide exactly 3 relevant tags (comma separated) on a new line.
@@ -67,6 +87,17 @@ Tags: [tag1, tag2, tag3]
                     
                     resource.content = text_to_summarize
                     resource.summary = ai_response.strip()
+                    
+                    # Generate vector embedding
+                    try:
+                        print("Generating text embedding...")
+                        # In production this should be loaded once globally, but for Phase 3 we load it here
+                        model = SentenceTransformer('all-MiniLM-L6-v2')
+                        embedding = model.encode(text_to_summarize).tolist()
+                        resource.embedding = embedding
+                    except Exception as e:
+                        print(f"Error generating embedding: {e}")
+                    
                     resource.status = "ready"
                     await db.commit()
                     print(f"Successfully processed resource {resource_id}")
