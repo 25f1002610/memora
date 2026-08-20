@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recall_frontend/core/network/api_client.dart';
+import 'package:recall_frontend/core/network/websocket_client.dart';
 import 'package:recall_frontend/features/auth/infrastructure/auth_repository.dart';
 
 class AuthState {
@@ -36,6 +37,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> _checkInitialAuth() async {
     final token = await apiClient.secureStorage.read(key: 'jwt_token');
     if (token != null) {
+      ref.read(webSocketClientProvider).connect(token);
       state = state.copyWith(isAuthenticated: true);
     }
   }
@@ -48,6 +50,9 @@ class AuthNotifier extends Notifier<AuthState> {
       
       // Store token securely
       await apiClient.secureStorage.write(key: 'jwt_token', value: token);
+      
+      // Connect websocket
+      ref.read(webSocketClientProvider).connect(token);
       
       state = state.copyWith(isLoading: false, isAuthenticated: true);
       return true;
@@ -78,6 +83,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    ref.read(webSocketClientProvider).disconnect();
     await apiClient.secureStorage.delete(key: 'jwt_token');
     state = const AuthState(isAuthenticated: false);
   }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:recall_frontend/features/auth/application/auth_provider.dart';
 import 'package:recall_frontend/features/projects/providers/project_provider.dart';
+import 'package:recall_frontend/features/resources/providers/resource_provider.dart';
+import 'package:recall_frontend/features/collections/providers/collections_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -41,6 +43,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (success && mounted) {
       ref.invalidate(projectListProvider);
+      ref.invalidate(resourceListProvider);
+      ref.invalidate(collectionsProvider);
       context.go('/');
     }
   }

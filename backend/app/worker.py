@@ -1,5 +1,10 @@
 import os
 from celery import Celery
+import app.models.user
+import app.models.resource
+import app.models.project
+import app.models.collection
+import app.models.review
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 

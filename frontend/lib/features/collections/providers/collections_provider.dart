@@ -1,0 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:recall_frontend/core/network/api_client.dart';
+
+final collectionsProvider = FutureProvider<List<dynamic>>((ref) async {
+  final response = await apiClient.dio.get('/collections/');
+  return response.data as List<dynamic>;
+});

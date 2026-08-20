@@ -20,3 +20,4 @@ class Resource(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     projects = relationship("Project", secondary="project_resources", back_populates="resources")
+    collections = relationship("Collection", secondary="collection_resources", back_populates="resources")
